@@ -2,6 +2,8 @@ package com.example.retrofitglide
 
 import android.os.Bundle
 import android.util.Log
+import android.view.View
+import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -18,43 +20,47 @@ import retrofit2.Callback
 import retrofit2.Response
 
 class MainActivity : AppCompatActivity() {
-    // ... inisialisasi RecyclerView & Adapter ...
-    private lateinit var  adapter: UserAdapter
+
+    private lateinit var adapter: UserAdapter
+    private lateinit var progressBar: ProgressBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Setup RecyclerView...
-        val  rvUsers: RecyclerView = findViewById(R.id.rvUsers)
+        val rvUsers: RecyclerView = findViewById(R.id.rvUsers)
+        progressBar = findViewById(R.id.progressBar)
+
         adapter = UserAdapter(arrayListOf())
         rvUsers.adapter = adapter
         rvUsers.layoutManager = LinearLayoutManager(this)
 
-        // Panggil Fungsi Ambil Data
         getDataFromApi()
     }
 
     private fun getDataFromApi() {
-        val client = ApiConfig.getApiService().getListUsers()
+        progressBar.visibility = View.VISIBLE
 
-        // Enqueue berjalan secara Asynchronous (Background Thread)
+        val client = ApiConfig.getApiService().getListUsers()
         client.enqueue(object : Callback<UserResponse> {
-            override fun onResponse(call: Call<UserResponse>, response: Response<UserResponse>) {
+
+            override fun onResponse(
+                call: Call<UserResponse>,
+                response: Response<UserResponse>
+            ) {
+                progressBar.visibility = View.GONE
+
                 if (response.isSuccessful) {
-                    val responseBody = response.body()
-                    if (responseBody != null) {
-                        // Masukkan data ke Adapter
-                        adapter.setData(responseBody.data)
+                    response.body()?.let {
+                        adapter.setData(it.data)
                     }
-                } else {
-                    Log.e("Main", "onResponse: ${response.message()}")
                 }
             }
 
             override fun onFailure(call: Call<UserResponse>, t: Throwable) {
-                Log.e("Main", "onFailure: ${t.message}")
-                Toast.makeText(this@MainActivity, "Gagal koneksi: ${t.message}", Toast.LENGTH_SHORT).show()
+                progressBar.visibility = View.GONE
+                Toast.makeText(this@MainActivity,
+                    "Gagal koneksi", Toast.LENGTH_SHORT).show()
             }
         })
     }
